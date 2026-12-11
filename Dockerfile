@@ -37,7 +37,7 @@ FROM node:22-bookworm-slim AS assets
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm i --no-audit --no-fund
 
 COPY . .
 COPY --from=vendor /app/vendor ./vendor
