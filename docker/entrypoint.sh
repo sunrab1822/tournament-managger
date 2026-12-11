@@ -49,6 +49,9 @@ runuser -u www-data -- php artisan view:cache
 # --- Migraciok ---
 runuser -u www-data -- php artisan migrate --force --no-interaction
 
+# --- Alap admin felhasznalo (mindig, idempotens) ---
+runuser -u www-data -- php artisan db:seed --class=AdminUserSeeder --force --no-interaction
+
 # --- Opcionalis demo adatok (SEED_DEMO=true) ---
 if [ "$SEED_DEMO" = "true" ]; then
     runuser -u www-data -- php artisan db:seed --force --no-interaction
