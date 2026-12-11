@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Referee;
 
-use App\Enums\GameStatus;
 use App\Models\Game;
 use App\Models\MatchEvent;
 use App\Models\Team;
@@ -100,11 +99,10 @@ class GameControl extends Component
 
     // ---------- Render ----------
 
-    public function render(GameTimerService $timer)
+    public function render()
     {
         $this->game->refresh();
         $this->game->load(['homeTeam', 'awayTeam', 'tournament']);
-        $timer->syncExpiry($this->game);
 
         $events = $this->game->events()
             ->with(['team', 'user'])

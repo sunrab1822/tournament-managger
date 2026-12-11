@@ -7,20 +7,17 @@ use App\Enums\TournamentStatus;
 use App\Models\Game;
 use App\Models\Tournament;
 use App\Models\User;
-use App\Services\GameTimerService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
 class Dashboard extends Component
 {
-    public function render(GameTimerService $timer)
+    public function render()
     {
         $liveGames = Game::with(['homeTeam', 'awayTeam', 'tournament'])
             ->whereIn('status', [GameStatus::Live->value, GameStatus::Paused->value])
             ->get();
-
-        $timer->syncExpiryFor($liveGames);
 
         return view('livewire.admin.dashboard', [
             'tournamentCount' => Tournament::count(),

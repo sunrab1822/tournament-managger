@@ -4,9 +4,8 @@ namespace App\Livewire\Viewer;
 
 use App\Enums\GameStatus;
 use App\Models\Tournament;
-use App\Services\GameTimerService;
-use App\Services\StandingsCalculator;
 use App\Services\BracketLayoutBuilder;
+use App\Services\StandingsCalculator;
 use App\Services\TournamentGraphBuilder;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -16,21 +15,18 @@ class TournamentShow extends Component
 {
     public Tournament $tournament;
 
-    public function mount(Tournament $tournament, GameTimerService $timer): void
+    public function mount(Tournament $tournament): void
     {
         $this->tournament = $tournament;
     }
 
-    public function render(StandingsCalculator $standings, GameTimerService $timer, TournamentGraphBuilder $graphBuilder, BracketLayoutBuilder $bracketBuilder)
+    public function render(StandingsCalculator $standings, TournamentGraphBuilder $graphBuilder, BracketLayoutBuilder $bracketBuilder)
     {
         $games = $this->tournament->games()
             ->with(['homeTeam', 'awayTeam'])
             ->orderBy('round')
             ->orderBy('id')
             ->get();
-
-        // Lejárt élő órák zárása
-        $timer->syncExpiryFor($games->where('status', GameStatus::Live));
 
         $grouped = $games->groupBy('round')->sortKeys();
 

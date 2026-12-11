@@ -1,0 +1,65 @@
+# Verseny Kezelő — app + MariaDB
+#
+# Indítás:   docker compose up -d --build
+# Megállítás: docker compose down
+# Adatbázis törlésével együtt: docker compose down -v
+#
+# FONTOS: productionben állíts be erős jelszavakat és fix APP_KEY-t!
+# APP_KEY generálása: php artisan key:generate --show  (vagy: docker compose run --rm app php artisan key:generate --show)
+
+services:
+  app:
+    build: .
+    ports:
+      # A 8080-as porton Windows-on gyakran fut php artisan serve — az APP_PORT kornyezeti valtozoval felulirhato
+      - "${APP_PORT:-8090}:80"
+    environment:
+      APP_NAME: "Verseny Kezelő"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # Productionben allitsd be a valodi cimet a PUBLIC_URL valtozoval —
+      # .env fajlban a compose mellett, vagy shell-valtozokent:
+      #   PUBLIC_URL=https://verseny.example.com docker compose up -d
+      # (Azert nem siman APP_URL a neve: a compose a projekt .env-jebol is feloldja
+      #  a valtozokat, abban pedig a XAMPP-os dev-ertek szerepel — az utkozne.)
+      # Ujra buildelni NEM kell hozza, csak ujrainditani: a config indulaskor cache-lodik.
+      APP_URL: "${PUBLIC_URL:-http://localhost:${APP_PORT:-8090}}"
+      # Ha reverse proxy mogott fut (HTTPS-terminacios nginx/traefik/caddy), KOTELEZO,
+      # kulonben a generalt URL-ek http-sek lesznek es mixed-content hibat okoznak:
+      #   TRUSTED_PROXIES='*' docker compose up -d      (vagy .env-be irva)
+      # Pontosabb: a proxy IP-je/CIDR-e, vesszovel tagolva (pl. "10.0.0.0/8,172.16.0.0/12")
+      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
+      APP_LOCALE: hu
+      APP_FALLBACK_LOCALE: en
+      # APP_KEY: "base64:IDE_IRD_BE_A_GENERALT_KULCSOT"
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: tournament_manager
+      DB_USERNAME: tournament
+      DB_PASSWORD: tournament_secret
+      # Első indulásnál demo adatokat is betölthetsz:
+      # SEED_DEMO: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: tournament_manager
+      MARIADB_USER: tournament
+      MARIADB_PASSWORD: tournament_secret
+      MARIADB_ROOT_PASSWORD: root_secret
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  dbdata:

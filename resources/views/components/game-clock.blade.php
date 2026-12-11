@@ -1,5 +1,10 @@
 @props(['seconds' => 0, 'running' => false, 'clockId' => 'x'])
 
+@php
+    $absoluteSeconds = abs((int) $seconds);
+    $initialFormatted = ($seconds < 0 ? '-' : '').sprintf('%02d:%02d', intdiv($absoluteSeconds, 60), $absoluteSeconds % 60);
+@endphp
+
 @once
 <script>
     window.gameClockData = function (seconds, running) {
@@ -9,9 +14,7 @@
             init() {
                 if (running) {
                     this.interval = setInterval(() => {
-                        if (this.remaining > 0) {
-                            this.remaining--;
-                        }
+                        this.remaining--;
                     }, 1000);
                 }
             },
@@ -21,9 +24,11 @@
                 }
             },
             get formatted() {
-                const m = Math.floor(this.remaining / 60);
-                const s = this.remaining % 60;
-                return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+                const negative = this.remaining < 0;
+                const absolute = Math.abs(this.remaining);
+                const m = Math.floor(absolute / 60);
+                const s = absolute % 60;
+                return (negative ? '-' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
             },
         };
     };
@@ -37,4 +42,4 @@
     x-init="init()"
     x-text="formatted"
     class="tabular-nums"
->{{ sprintf('%02d:%02d', intdiv(max(0, $seconds), 60), max(0, $seconds) % 60) }}</span>
+>{{ $initialFormatted }}</span>

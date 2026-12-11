@@ -1,0 +1,26 @@
+.git
+.github
+node_modules
+vendor
+public/build
+public/hot
+.phpunit.result.cache
+.env
+.env.backup
+.env.production
+database/*.sqlite
+backup-old-tournament-manager.sql
+tests
+docker-compose.yml
+Dockerfile
+.dockerignore
+
+# Host-specifikus fordított cache és runtime-állományok — sose kerüljenek az image-be
+bootstrap/cache/*.php
+storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+storage/logs/*
+storage/pail

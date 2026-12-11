@@ -5,7 +5,6 @@ namespace App\Livewire\Viewer;
 use App\Enums\GameStatus;
 use App\Models\Tournament;
 use App\Services\BracketLayoutBuilder;
-use App\Services\GameTimerService;
 use App\Services\StandingsCalculator;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -20,15 +19,13 @@ class DisplayBoard extends Component
         $this->tournament = $tournament;
     }
 
-    public function render(StandingsCalculator $standings, GameTimerService $timer, BracketLayoutBuilder $bracketBuilder)
+    public function render(StandingsCalculator $standings, BracketLayoutBuilder $bracketBuilder)
     {
         $games = $this->tournament->games()
             ->with(['homeTeam', 'awayTeam'])
             ->orderBy('round')
             ->orderBy('id')
             ->get();
-
-        $timer->syncExpiryFor($games->where('status', GameStatus::Live));
 
         return view('livewire.viewer.display-board', [
             'standings' => $standings->calculate($this->tournament),

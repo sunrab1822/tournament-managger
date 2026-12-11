@@ -68,12 +68,12 @@ class Game extends Model
     }
 
     /**
-     * Hátralévő idő másodpercben a jelenlegi állapot alapján.
+     * Hátralévő idő másodpercben a jelenlegi állapot alapján; negatív érték a túljátékot jelzi.
      */
     public function currentRemainingSeconds(): int
     {
         if ($this->status === GameStatus::Live && $this->timer_ends_at) {
-            return max(0, (int) ceil(now()->diffInSeconds($this->timer_ends_at, false)));
+            return (int) ceil(now()->diffInSeconds($this->timer_ends_at, false));
         }
 
         if ($this->status === GameStatus::Finished) {

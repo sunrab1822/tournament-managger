@@ -5,14 +5,13 @@ namespace App\Livewire\Referee;
 use App\Enums\GameStatus;
 use App\Enums\TournamentStatus;
 use App\Models\Game;
-use App\Services\GameTimerService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
 class Dashboard extends Component
 {
-    public function render(GameTimerService $timer)
+    public function render()
     {
         $games = Game::with(['homeTeam', 'awayTeam', 'tournament'])
             ->whereHas('tournament', fn ($q) => $q->where('status', '!=', TournamentStatus::Draft->value))
@@ -24,8 +23,6 @@ class Dashboard extends Component
             ->orderBy('round')
             ->orderBy('id')
             ->get();
-
-        $timer->syncExpiryFor($games->where('status', GameStatus::Live));
 
         return view('livewire.referee.dashboard', [
             'liveGames' => $games->whereIn('status', [GameStatus::Live, GameStatus::Paused]),

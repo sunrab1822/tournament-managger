@@ -8,7 +8,6 @@ use App\Models\Team;
 use App\Models\Tournament;
 use App\Services\BracketGenerator;
 use App\Services\BracketService;
-use App\Services\GameTimerService;
 use App\Services\RoundRobinGenerator;
 use App\Services\ScoringService;
 use Illuminate\Validation\ValidationException;
@@ -151,15 +150,13 @@ class GameManager extends Component
 
     // ---------- Render ----------
 
-    public function render(GameTimerService $timer)
+    public function render()
     {
         $games = $this->tournament->games()
             ->with(['homeTeam', 'awayTeam'])
             ->orderBy('round')
             ->orderBy('id')
             ->get();
-
-        $timer->syncExpiryFor($games->where('status', GameStatus::Live));
 
         return view('livewire.admin.game-manager', [
             'rounds' => $games->groupBy('round')->sortKeys(),

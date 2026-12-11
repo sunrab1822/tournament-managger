@@ -170,7 +170,7 @@ class KnockoutTest extends TestCase
         (new GameTimerService)->finish($semi->refresh());
     }
 
-    public function test_knockout_draw_not_auto_finished_on_expiry(): void
+    public function test_knockout_draw_expiry_stays_live_and_counts_negative(): void
     {
         [$tournament] = $this->knockoutTournament(4);
         (new BracketGenerator)->generate($tournament);
@@ -183,13 +183,11 @@ class KnockoutTest extends TestCase
             'timer_ends_at' => now()->subMinute(),
         ])->save();
 
-        $finished = (new GameTimerService)->syncExpiry($semi->refresh());
-
-        $this->assertFalse($finished);
         $this->assertSame(GameStatus::Live, $semi->refresh()->status);
+        $this->assertLessThan(0, $semi->currentRemainingSeconds());
     }
 
-    public function test_round_robin_draw_still_auto_finishes(): void
+    public function test_round_robin_draw_expiry_stays_live_until_manual_finish(): void
     {
         $tournament = Tournament::factory()->create(['format' => TournamentFormat::RoundRobin]);
         $home = Team::factory()->create(['tournament_id' => $tournament->id]);
@@ -206,9 +204,12 @@ class KnockoutTest extends TestCase
             'timer_ends_at' => now()->subMinute(),
         ]);
 
-        $finished = (new GameTimerService)->syncExpiry($game->refresh());
+        $this->assertSame(GameStatus::Live, $game->refresh()->status);
+        $this->assertLessThan(0, $game->currentRemainingSeconds());
 
-        $this->assertTrue($finished);
+        (new GameTimerService)->finish($game->refresh());
+
+        $this->assertSame(GameStatus::Finished, $game->refresh()->status);
     }
 
     public function test_teamless_game_cannot_be_started(): void

@@ -198,7 +198,7 @@ class ServicesTest extends TestCase
         $this->assertSame(0, $game->remaining_seconds);
     }
 
-    public function test_timer_auto_finishes_on_expiry_sync(): void
+    public function test_timer_expiry_does_not_finish_and_counts_negative(): void
     {
         [$game] = $this->liveGameSetup(GameStatus::Scheduled);
         $timer = new GameTimerService;
@@ -206,11 +206,11 @@ class ServicesTest extends TestCase
         $timer->start($game);
         $this->travel(601)->seconds();
 
-        $this->assertTrue($timer->syncExpiry($game->refresh()));
-        $this->assertSame(GameStatus::Finished, $game->refresh()->status);
+        $this->assertSame(GameStatus::Live, $game->refresh()->status);
+        $this->assertSame(-1, $game->currentRemainingSeconds());
     }
 
-    public function test_timer_not_expired_stays_live(): void
+    public function test_timer_not_expired_stays_positive(): void
     {
         [$game] = $this->liveGameSetup(GameStatus::Scheduled);
         $timer = new GameTimerService;
@@ -218,8 +218,28 @@ class ServicesTest extends TestCase
         $timer->start($game);
         $this->travel(100)->seconds();
 
-        $this->assertFalse($timer->syncExpiry($game->refresh()));
         $this->assertSame(GameStatus::Live, $game->refresh()->status);
+        $this->assertSame(500, $game->currentRemainingSeconds());
+    }
+
+    public function test_overtime_pause_and_resume_keeps_negative_time(): void
+    {
+        [$game] = $this->liveGameSetup(GameStatus::Scheduled);
+        $timer = new GameTimerService;
+
+        $timer->start($game);
+        $this->travel(610)->seconds();
+        $timer->pause($game->refresh());
+
+        $this->assertSame(GameStatus::Paused, $game->refresh()->status);
+        $this->assertSame(-10, $game->remaining_seconds);
+
+        $this->travel(60)->seconds();
+        $timer->start($game->refresh());
+        $this->travel(5)->seconds();
+
+        $this->assertSame(GameStatus::Live, $game->refresh()->status);
+        $this->assertSame(-15, $game->currentRemainingSeconds());
     }
 
     // ---------- StandingsCalculator ----------

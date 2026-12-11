@@ -118,6 +118,18 @@ class ApplicationTest extends TestCase
 
     // ---------- Bíró vezérlőpanel (Livewire) ----------
 
+    public function test_game_clock_formats_negative_overtime(): void
+    {
+        $html = view('components.game-clock', [
+            'seconds' => -61,
+            'running' => true,
+            'clockId' => 'test',
+        ])->render();
+
+        $this->assertStringContainsString('-01:01', $html);
+        $this->assertStringContainsString('gameClockData(-61, true)', $html);
+    }
+
     public function test_referee_can_control_match_via_game_control(): void
     {
         [$game, $home, $away, $referee] = $this->gameSetup(GameStatus::Scheduled);

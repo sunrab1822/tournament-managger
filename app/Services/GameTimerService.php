@@ -27,10 +27,6 @@ class GameTimerService
 
         $remaining = $game->remaining_seconds ?? $game->duration_seconds;
 
-        if ($remaining <= 0) {
-            return;
-        }
-
         $game->forceFill([
             'status' => GameStatus::Live,
             'timer_ends_at' => now()->addSeconds($remaining),
@@ -55,7 +51,7 @@ class GameTimerService
     }
 
     /**
-     * Mérkőzés lezárása (kézi vagy automatikus lejárat miatt).
+     * Mérkőzés lezárása — csak kézi jóváhagyással.
      */
     public function finish(Game $game): void
     {
@@ -79,40 +75,6 @@ class GameTimerService
         ])->save();
 
         $bracket->advance($game);
-    }
-
-    /**
-     * Lejárat-szinkron: ha az óra közben lejárt, a mérkőzés automatikusan befejeződik.
-     * Minden olyan kérésnél hívjuk, amely élő mérkőzést tölt be — így a polling öngyógyító.
-     *
-     * @return bool true, ha a hívás során fejeződött be
-     */
-    public function syncExpiry(Game $game): bool
-    {
-        if ($game->status === GameStatus::Live && $game->timer_ends_at && now()->greaterThanOrEqualTo($game->timer_ends_at)) {
-            // Kieséses döntetlennél nincs automatikus lezárás — a meccs hosszabbításban marad 0:00-nál
-            if (! (new BracketService)->canFinish($game)) {
-                return false;
-            }
-
-            $this->finish($game);
-
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Több mérkőzés egyszerre (listázásoknál).
-     */
-    public function syncExpiryFor(iterable $games): void
-    {
-        foreach ($games as $game) {
-            if ($game instanceof Game) {
-                $this->syncExpiry($game);
-            }
-        }
     }
 
     /**
